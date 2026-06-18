@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NB Orgânicos - Sistema ERP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --green: #2e7d32;
+            --light: #e8f5e9;
+            --gold: #f9a825;
+        }
+        body { background: #f0f2f5; font-family: 'Segoe UI', sans-serif; padding: 10px; }
+        .navbar-brand { font-weight: 700; color: var(--green) !important; font-size: 1.3rem; }
+        .navbar-brand i { color: var(--gold); }
+        .navbar { background: white !important; border-radius: 12px; padding: 6px 15px; }
+        .nav-tabs .nav-link { color: var(--green); font-weight: 600; font-size: 0.85rem; padding: 8px 14px; border: none; }
+        .nav-tabs .nav-link.active { background: var(--green) !important; color: white !important; border-radius: 8px; }
+        .nav-tabs { border-bottom: 2px solid var(--green); gap: 4px; background: white; padding: 5px 10px 0; border-radius: 12px 12px 0 0; flex-wrap: wrap; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 15px; }
+        .card-header { background: var(--light); border-radius: 12px 12px 0 0 !important; font-weight: 700; color: var(--green); border-bottom: 2px solid var(--green); padding: 8px 15px; }
+        .btn-primary { background: var(--green); border-color: var(--green); }
+        .btn-primary:hover { background: #1b5e20; }
+        .btn-sm { padding: 3px 10px; font-size: 0.75rem; }
+        .btn-gold { background: var(--gold); border-color: var(--gold); color: #333; }
+        .btn-gold:hover { background: #f57f17; color: white; }
+        .table th { background: var(--light); color: var(--green); font-weight: 600; font-size: 0.8rem; }
+        .table td { vertical-align: middle; font-size: 0.85rem; padding: 5px 8px; }
+        .code-badge { background: #e0e0e0; padding: 2px 8px; border-radius: 10px; font-size: 0.65rem; }
+        .status-badge { padding: 3px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; display: inline-block; cursor: pointer; }
+        .status-badge.entregue { background: #c8e6c9; color: #1b5e20; }
+        .status-badge.pendente { background: #fff3cd; color: #856404; }
+        .status-badge.cancelado { background: #f8d7da; color: #721c24; }
+        .dashboard-card { background: white; border-radius: 10px; padding: 10px; text-align: center; height: 100%; border-left: 3px solid var(--green); }
+        .dashboard-card .number { font-size: 1.3rem; font-weight: 700; color: var(--green); }
+        .dashboard-card .label { color: #666; font-size: 0.65rem; text-transform: uppercase; }
+        .dashboard-card i { font-size: 1.1rem; color: var(--gold); }
+        .chart-container { height: 150px; width: 100%; }
+        .chart-container canvas { height: 150px !important; width: 100% !important; }
+        .motivational { background: var(--light); padding: 10px 15px; border-radius: 8px; border-left: 4px solid var(--green); font-style: italic; color: #1b5e20; margin-top: 10px; font-size: 0.9rem; }
+        .search-box { position: relative; max-width: 200px; }
+        .search-box input { padding-left: 28px; border-radius: 20px; border: 2px solid #e0e0e0; font-size: 0.8rem; }
+        .search-box i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #999; }
+        .pagination-container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 8px; font-size: 0.8rem; }
+        .pagination-container .page-link { color: var(--green); border: none; padding: 2px 10px; border-radius: 6px; }
+        .pagination-container .active .page-link { background: var(--green); color: white; }
+        .toast-container { position: fixed; top: 15px; right: 15px; z-index: 9999; }
+        .toast { border-radius: 8px; }
+        .editable-cell { cursor: pointer; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+        .editable-cell:hover { background: rgba(46,125,50,0.1); outline: 1px dashed var(--green); }
+        .editable-cell input { border: none; background: transparent; width: 100%; padding: 2px 4px; outline: none; border-bottom: 2px solid var(--green); }
+        .remove-btn { cursor: pointer; color: #d32f2f; padding: 2px 6px; border-radius: 4px; }
+        .remove-btn:hover { background: #f8d7da; }
+        .edit-btn { cursor: pointer; color: var(--green); padding: 2px 6px; border-radius: 4px; }
+        .edit-btn:hover { background: var(--light); }
+        .modal-preview { display: none; position: fixed; z-index: 9999; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); overflow-y: auto; }
+        .modal-preview-content { background: white; margin: 20px auto; padding: 20px; border-radius: 12px; width: 92%; max-width: 800px; position: relative; }
+        .modal-preview-content .close-preview { position: absolute; right: 15px; top: 10px; font-size: 24px; cursor: pointer; color: #999; }
+        .preview-header { border-bottom: 2px solid var(--green); padding-bottom: 10px; margin-bottom: 15px; }
+        .preview-header h2 { color: var(--green); font-size: 1.3rem; }
+        .produto-item { background: #f8f9fa; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; border: 1px solid #e9ecef; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .produto-item .form-select, .produto-item .form-control { flex: 1; min-width: 100px; font-size: 0.85rem; }
+        .produto-item .fornecedor-info { font-size: 0.75rem; color: #666; background: #e3f2fd; padding: 2px 10px; border-radius: 10px; white-space: nowrap; }
+        .total-pedido { font-size: 1.1rem; font-weight: bold; color: var(--green); text-align: right; padding: 8px; background: var(--light); border-radius: 6px; margin-top: 8px; }
+        .filtros-container { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; padding: 8px 12px; background: #f8f9fa; border-radius: 8px; margin-bottom: 10px; }
+        .badge-produtos { background: var(--green); color: white; padding: 1px 8px; border-radius: 10px; font-size: 0.65rem; }
+        .margem-editor { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 10px; background: #f8f9fa; border-radius: 6px; margin-top: 4px; }
+        .margem-editor .form-control { width: 70px; text-align: center; font-size: 0.85rem; }
+        .margem-editor .btn-apply-margem { background: var(--green); color: white; border: none; padding: 3px 12px; border-radius: 4px; font-size: 0.8rem; cursor: pointer; }
+        .margem-sugerida { font-size: 0.75rem; color: #666; background: #e3f2fd; padding: 2px 10px; border-radius: 10px; }
+        .auto-save-indicator { font-size: 0.65rem; color: #666; background: var(--light); padding: 2px 10px; border-radius: 20px; border: 1px solid #a5d6a7; margin-left: 8px; }
+        .sort-btn { cursor: pointer; user-select: none; }
+        .sort-btn:hover { color: #1b5e20; }
+        .sort-btn i { font-size: 0.7rem; margin-left: 2px; }
+        .edit-pedido-btn { cursor: pointer; color: #1976d2; padding: 2px 6px; border-radius: 4px; }
+        .edit-pedido-btn:hover { background: #e3f2fd; }
+        .frete-info { font-size: 0.75rem; color: #666; background: #fff3cd; padding: 2px 10px; border-radius: 10px; }
+        .badge-cliente-compra { background: #e3f2fd; color: #0d47a1; padding: 2px 10px; border-radius: 12px; font-size: 0.7rem; margin: 2px 4px 2px 0; display: inline-block; }
+        @media (max-width: 768px) {
+            .nav-tabs .nav-link { font-size: 0.7rem; padding: 5px 8px; }
+            .dashboard-card .number { font-size: 1rem; }
+            .chart-container { height: 120px; }
+            .chart-container canvas { height: 120px !important; }
+            .table td, .table th { font-size: 0.7rem; padding: 3px 5px; }
+            .produto-item .fornecedor-info { font-size: 0.65rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Modal Preview -->
+<div class="modal-preview" id="previewModal">
+    <div class="modal-preview-content">
+        <span class="close-preview" onclick="fecharPreview()">&times;</span>
+        <div id="previewContent"></div>
+        <div class="mt-3 pt-3 border-top">
+            <button class="btn btn-success btn-sm" onclick="exportarPDFPreview()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-secondary btn-sm" onclick="fecharPreview()">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Produto -->
+<div class="modal fade" id="modalProduto" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success bg-opacity-10">
+                <h5 class="modal-title text-success"><span id="modalProdutoTitle">Novo Produto</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formProduto">
+                    <input type="hidden" id="produtoEditId">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Nome *</label>
+                        <input type="text" class="form-control form-control-sm" id="prodNome" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Categoria *</label>
+                        <select class="form-select form-select-sm" id="prodCategoria" required>
+                            <option value="">Selecione...</option>
+                            <option value="Verdura">Verdura</option>
+                            <option value="Legume">Legume</option>
+                            <option value="Fruta">Fruta</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Preço Custo (R$)</label>
+                            <input type="text" class="form-control form-control-sm" id="prodCusto" placeholder="5,87" oninput="calcularPrecoVenda()">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Preço Venda (R$)</label>
+                            <input type="text" class="form-control form-control-sm" id="prodVenda" placeholder="12,90" oninput="atualizarMargemPorVenda()">
+                            <small class="text-muted" id="margemInfo">Margem: -</small>
+                        </div>
+                    </div>
+                    <div class="margem-editor">
+                        <label><i class="fas fa-percent"></i> Mult:</label>
+                        <input type="number" class="form-control" id="margemMultiplicador" value="1.8" step="0.1" min="1.0" max="3.0" oninput="aplicarMargemManual()">
+                        <span class="margem-sugerida" id="margemSugeridaLabel">Sugerido: 1.8x</span>
+                        <button type="button" class="btn-apply-margem" onclick="aplicarMargemManual()">Aplicar</button>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Unidade *</label>
+                            <input type="text" class="form-control form-control-sm" id="prodUnidade" placeholder="kg, un..." required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Fornecedor</label>
+                            <input type="text" class="form-control form-control-sm" id="prodFornecedor" placeholder="Nome do fornecedor">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="salvarProduto()"><i class="fas fa-save"></i> Salvar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cliente -->
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success bg-opacity-10">
+                <h5 class="modal-title text-success"><i class="fas fa-user"></i> Novo Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formCliente">
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Nome *</label>
+                        <input type="text" class="form-control form-control-sm" id="cliNome" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Telefone</label>
+                        <input type="text" class="form-control form-control-sm" id="cliTelefone" placeholder="(11) 99999-9999">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Endereço</label>
+                        <input type="text" class="form-control form-control-sm" id="cliEndereco">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold">Observação</label>
+                        <input type="text" class="form-control form-control-sm" id="cliObservacao">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="salvarCliente()"><i class="fas fa-save"></i> Salvar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pedido (Novo/Edição) -->
+<div class="modal fade" id="modalPedido" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success bg-opacity-10">
+                <h5 class="modal-title text-success"><span id="modalPedidoTitle"><i class="fas fa-shopping-cart"></i> Novo Pedido</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formPedido">
+                    <input type="hidden" id="pedidoEditId">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Cliente *</label>
+                            <select class="form-select form-select-sm" id="pedCliente" required>
+                                <option value="">Selecione...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Data</label>
+                            <input type="date" class="form-control form-control-sm" id="pedData">
+                        </div>
+                    </div>
+                    <hr>
+                    <label class="form-label fw-bold">Produtos <small class="text-muted">(fornecedor aparece automaticamente)</small></label>
+                    <div id="produtosContainer">
+                        <div class="produto-item">
+                            <select class="form-select form-select-sm produto-select">
+                                <option value="">Selecione...</option>
+                            </select>
+                            <input type="number" class="form-control form-control-sm produto-qtd" placeholder="Qtd" min="1" value="1" style="max-width:80px;">
+                            <span class="produto-preco text-muted" style="font-size:0.8rem;">R$ 0,00</span>
+                            <span class="fornecedor-info"><i class="fas fa-truck"></i> <span class="fornecedor-nome">-</span></span>
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-remove-produto" onclick="removerProdutoItem(this)" style="display:none;"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm mt-2" onclick="adicionarProdutoItem()"><i class="fas fa-plus"></i> Adicionar</button>
+                    <div class="total-pedido" id="totalPedido">Total: R$ 0,00</div>
+                    <div class="mt-2">
+                        <label class="form-label fw-bold">Status</label>
+                        <select class="form-select form-select-sm" id="pedStatus">
+                            <option value="Pendente">Pendente</option>
+                            <option value="Entregue">Entregue</option>
+                            <option value="Cancelado">Cancelado</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="salvarPedido()"><i class="fas fa-save"></i> Salvar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar navbar-expand-lg bg-white rounded-3 shadow-sm mb-2">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#"><i class="fas fa-leaf"></i> NB Orgânicos</a>
+        <span class="badge-organic" style="background:var(--green);color:white;padding:2px 10px;border-radius:12px;font-size:0.65rem;">ERP</span>
+        <span class="auto-save-indicator"><i class="fas fa-cloud-upload-alt"></i> Auto</span>
+    </div>
+</nav>
+
+<!-- ===== TABS ===== -->
+<ul class="nav nav-tabs" id="mainTabs" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dashboard"><i class="fas fa-chart-pie"></i> Dashboard</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#produtos"><i class="fas fa-box"></i> Produtos</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#clientes"><i class="fas fa-users"></i> Clientes</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pedidos"><i class="fas fa-shopping-cart"></i> Pedidos</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#lucros"><i class="fas fa-chart-line"></i> Lucros</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#relatorios"><i class="fas fa-file-invoice"></i> Relatórios</button></li>
+</ul>
+
+<!-- ===== TAB CONTENT ===== -->
+<div class="tab-content mt-2">
+
+    <!-- DASHBOARD -->
+    <div class="tab-pane fade show active" id="dashboard">
+        <div class="row g-2 mb-2">
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-dollar-sign"></i><div class="number" id="dashVendasMes">R$ 0</div><div class="label">Vendas Mês</div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-arrow-up"></i><div class="number" id="dashLucroMes">R$ 0</div><div class="label">Lucro Mês</div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-users"></i><div class="number" id="dashClientes">0</div><div class="label">Clientes</div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-trophy"></i><div class="number" id="dashTopProduto">-</div><div class="label">+ Vendido</div></div>
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-chart-bar"></i> Vendas por Mês</div>
+                    <div class="card-body"><div class="chart-container"><canvas id="chartVendasMes"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-chart-line"></i> Lucro por Mês</div>
+                    <div class="card-body"><div class="chart-container"><canvas id="chartLucroMes"></canvas></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="motivational"><i class="fas fa-quote-left"></i> Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta. 🌱</div>
+    </div>
+
+    <!-- PRODUTOS -->
+    <div class="tab-pane fade" id="produtos">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <span><i class="fas fa-box"></i> Produtos</span>
+                <div class="d-flex gap-2 flex-wrap">
+                    <div class="search-box"><i class="fas fa-search"></i><input type="text" class="form-control form-control-sm" id="searchProdutos" placeholder="Buscar..." oninput="renderizarProdutos()"></div>
+                    <button class="btn btn-primary btn-sm" onclick="abrirModalProduto()"><i class="fas fa-plus"></i> Novo</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr>
+                            <th class="sort-btn" onclick="ordenarProdutos('codigo')">Cód <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarProdutos('nome')">Nome <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarProdutos('categoria')">Categoria <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarProdutos('precoCusto')">Custo <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarProdutos('precoVenda')">Venda <i class="fas fa-sort"></i></th>
+                            <th>Margem</th>
+                            <th class="sort-btn" onclick="ordenarProdutos('unidade')">Unid <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarProdutos('fornecedor')">Fornecedor <i class="fas fa-sort"></i></th>
+                            <th>Ações</th>
+                        </tr></thead>
+                        <tbody id="produtosBody"></tbody>
+                    </table>
+                </div>
+                <div class="pagination-container" id="paginationProdutos"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="tab-pane fade" id="clientes">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <span><i class="fas fa-users"></i> Clientes</span>
+                <div class="d-flex gap-2 flex-wrap">
+                    <div class="search-box"><i class="fas fa-search"></i><input type="text" class="form-control form-control-sm" id="searchClientes" placeholder="Buscar..." oninput="renderizarClientes()"></div>
+                    <button class="btn btn-primary btn-sm" onclick="abrirModalCliente()"><i class="fas fa-plus"></i> Novo</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr>
+                            <th class="sort-btn" onclick="ordenarClientes('codigo')">Cód <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarClientes('nome')">Nome <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarClientes('telefone')">Telefone <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarClientes('endereco')">Endereço <i class="fas fa-sort"></i></th>
+                            <th>Observação</th>
+                            <th>Ações</th>
+                        </tr></thead>
+                        <tbody id="clientesBody"></tbody>
+                    </table>
+                </div>
+                <div class="pagination-container" id="paginationClientes"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PEDIDOS -->
+    <div class="tab-pane fade" id="pedidos">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                <span><i class="fas fa-shopping-cart"></i> Pedidos</span>
+                <div class="d-flex gap-2 flex-wrap">
+                    <div class="search-box"><i class="fas fa-search"></i><input type="text" class="form-control form-control-sm" id="searchPedidos" placeholder="Buscar..." oninput="renderizarPedidos()"></div>
+                    <button class="btn btn-primary btn-sm" onclick="abrirModalPedido()"><i class="fas fa-plus"></i> Novo</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr>
+                            <th class="sort-btn" onclick="ordenarPedidos('id')">Nº <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarPedidos('data')">Data <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarPedidos('cliente')">Cliente <i class="fas fa-sort"></i></th>
+                            <th>Produtos</th>
+                            <th class="sort-btn" onclick="ordenarPedidos('total')">Total <i class="fas fa-sort"></i></th>
+                            <th class="sort-btn" onclick="ordenarPedidos('status')">Status <i class="fas fa-sort"></i></th>
+                            <th>Ações</th>
+                        </tr></thead>
+                        <tbody id="pedidosBody"></tbody>
+                    </table>
+                </div>
+                <div class="pagination-container" id="paginationPedidos"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LUCROS -->
+    <div class="tab-pane fade" id="lucros">
+        <div class="row g-2 mb-2">
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-dollar-sign"></i><div class="number" id="lucroReceita">R$ 0</div><div class="label">Receita</div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-coins"></i><div class="number" id="lucroCusto">R$ 0</div><div class="label">Custo</div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-arrow-up" style="color:#2e7d32;"></i><div class="number" id="lucroBruto">R$ 0</div><div class="label">Lucro Bruto</div></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dashboard-card"><i class="fas fa-percent" style="color:#f9a825;"></i><div class="number" id="lucroMargem">0%</div><div class="label">Margem</div></div>
+            </div>
+        </div>
+        <div class="filtros-container">
+            <label class="fw-bold me-2" style="font-size:0.8rem;"><i class="fas fa-filter"></i> Período:</label>
+            <button class="btn btn-sm btn-outline-primary" onclick="aplicarFiltro('mes')">Mês</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="aplicarFiltro('ano')">Ano</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="aplicarFiltro('personalizado')">Personalizado</button>
+            <div id="filtroPersonalizado" style="display:none;" class="d-flex gap-2 flex-wrap">
+                <input type="date" class="form-control form-control-sm" id="filtroInicio" style="width:auto;">
+                <span style="font-size:0.8rem;">até</span>
+                <input type="date" class="form-control form-control-sm" id="filtroFim" style="width:auto;">
+                <button class="btn btn-sm btn-primary" onclick="aplicarFiltroPersonalizado()">Aplicar</button>
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-box"></i> Lucro por Produto</div>
+                    <div class="card-body"><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Produto</th><th>Qtd</th><th>Lucro</th></tr></thead><tbody id="lucroProdutoBody"></tbody></table></div></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-users"></i> Lucro por Cliente</div>
+                    <div class="card-body"><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Cliente</th><th>Pedidos</th><th>Lucro</th></tr></thead><tbody id="lucroClienteBody"></tbody></table></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="row g-2 mt-2">
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-trophy"></i> Ranking Lucro</div>
+                    <div class="card-body"><div class="table-responsive"><table class="table table-sm"><thead><tr><th>#</th><th>Produto</th><th>Lucro</th></tr></thead><tbody id="rankingLucroBody"></tbody></table></div></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-truck"></i> Lucro por Fornecedor</div>
+                    <div class="card-body"><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Fornecedor</th><th>Lucro</th></tr></thead><tbody id="lucroFornecedorBody"></tbody></table></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RELATÓRIOS -->
+    <div class="tab-pane fade" id="relatorios">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-file-invoice"></i> Relatório por Cliente</div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <label class="fw-bold" style="font-size:0.85rem;">Cliente</label>
+                            <select class="form-select form-select-sm" id="clienteRelatorio" onchange="carregarRelatorioCliente()">
+                                <option value="">Selecione...</option>
+                            </select>
+                        </div>
+                        <div id="relatorioClienteContent"><p class="text-muted" style="font-size:0.85rem;">Selecione um cliente.</p></div>
+                        <button class="btn btn-gold btn-sm mt-2" onclick="visualizarRelatorioCliente()"><i class="fas fa-eye"></i> Visualizar</button>
+                        <button class="btn btn-success btn-sm mt-2" onclick="gerarPDFRelatorioCliente()"><i class="fas fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card"><div class="card-header"><i class="fas fa-chart-bar"></i> Relatório Geral</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm"><thead><tr><th>Produto</th><th>Total</th><th>Clientes</th></tr></thead><tbody id="relatorioGeralBody"></tbody></table>
+                        </div>
+                        <button class="btn btn-gold btn-sm mt-2" onclick="visualizarRelatorioGeral()"><i class="fas fa-eye"></i> Visualizar</button>
+                        <button class="btn btn-success btn-sm mt-2" onclick="gerarPDFRelatorioGeral()"><i class="fas fa-file-pdf"></i> PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card mt-2">
+            <div class="card-header"><i class="fas fa-list"></i> Lista de Compras <small class="text-muted">(com clientes e frete R$ 15,00)</small></div>
+            <div class="card-body">
+                <div class="d-flex gap-2 flex-wrap mb-2">
+                    <input type="date" class="form-control form-control-sm" id="compraInicio" style="width:auto;">
+                    <span style="font-size:0.85rem;">até</span>
+                    <input type="date" class="form-control form-control-sm" id="compraFim" style="width:auto;">
+                    <button class="btn btn-primary btn-sm" onclick="gerarListaCompras()"><i class="fas fa-search"></i> Gerar</button>
+                    <button class="btn btn-gold btn-sm" onclick="visualizarListaCompras()"><i class="fas fa-eye"></i> Visualizar</button>
+                    <button class="btn btn-success btn-sm" onclick="gerarPDFListaCompras()"><i class="fas fa-file-pdf"></i> PDF</button>
+                </div>
+                <div id="listaComprasContent"><p class="text-muted" style="font-size:0.85rem;">Selecione um período.</p></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ============================================================
+// DADOS
+// ============================================================
+let produtos = [
+    { codigo: 1, nome: 'Banana Orgânica', categoria: 'Fruta', precoCusto: 3.50, precoVenda: 7.00, unidade: 'kg', fornecedor: 'Sítio Esperança' },
+    { codigo: 2, nome: 'Alface Orgânica', categoria: 'Verdura', precoCusto: 2.00, precoVenda: 4.00, unidade: 'un', fornecedor: 'Horta Viva' },
+    { codigo: 3, nome: 'Arroz Integral', categoria: 'Legume', precoCusto: 8.00, precoVenda: 14.40, unidade: 'kg', fornecedor: 'Cooperativa Orgânica' },
+    { codigo: 4, nome: 'Mel Orgânico', categoria: 'Fruta', precoCusto: 12.00, precoVenda: 18.00, unidade: '500ml', fornecedor: 'Apiário Verde' },
+    { codigo: 5, nome: 'Café Orgânico', categoria: 'Legume', precoCusto: 18.00, precoVenda: 23.40, unidade: '250g', fornecedor: 'Fazenda Monte Alegre' }
+];
+let clientes = [
+    { codigo: 1, nome: 'Maria Oliveira', telefone: '(11) 99999-8888', endereco: 'Rua das Flores, 123', observacao: 'Cliente desde 2023' },
+    { codigo: 2, nome: 'João Silva', telefone: '(11) 97777-6666', endereco: 'Av. Paulista, 1000', observacao: '' },
+    { codigo: 3, nome: 'Ana Costa', telefone: '(11) 95555-4444', endereco: 'Rua Verde, 45', observacao: 'Vegetariana' }
+];
+let pedidos = [
+    { id: 1, data: '2026-06-10', cliente: 'Maria Oliveira', produtos: [{ nome: 'Banana Orgânica', quantidade: 2, precoUnit: 7.00 }], status: 'Entregue' },
+    { id: 2, data: '2026-06-12', cliente: 'João Silva', produtos: [{ nome: 'Arroz Integral', quantidade: 3, precoUnit: 14.40 }], status: 'Pendente' },
+    { id: 3, data: '2026-06-15', cliente: 'Ana Costa', produtos: [{ nome: 'Alface Orgânica', quantidade: 5, precoUnit: 4.00 }, { nome: 'Café Orgânico', quantidade: 2, precoUnit: 23.40 }], status: 'Entregue' }
+];
+let nextProdutoCodigo = 6, nextClienteCodigo = 4, nextPedidoId = 4;
+const pageSize = 6;
+let currentPageProdutos = 1, currentPageClientes = 1, currentPagePedidos = 1;
+let filtroLucro = 'mes', filtroInicio = null, filtroFim = null;
+
+// Variáveis de ordenação
+let sortProdutos = { field: 'nome', asc: true };
+let sortClientes = { field: 'nome', asc: true };
+let sortPedidos = { field: 'id', asc: false };
+
+// Valor do frete
+const FRETE = 15.00;
+
+// ============================================================
+// FUNÇÕES AUXILIARES
+// ============================================================
+function parsePreco(v) {
+    if (typeof v === 'number') return v;
+    if (!v) return 0;
+    let s = String(v).replace(/R\$\s*/g, '').trim().replace(',', '.').replace(/[^0-9.]/g, '');
+    return parseFloat(s) || 0;
+}
+function formatarPreco(v) { return 'R$ ' + (v || 0).toFixed(2).replace('.', ','); }
+function formatarData(d) { if (!d) return '-'; return new Date(d).toLocaleDateString('pt-BR'); }
+function showToast(msg, tipo = 'success') {
+    const c = document.getElementById('toastContainer');
+    const cores = { success: '#2e7d32', danger: '#d32f2f', warning: '#f9a825', info: '#1976d2' };
+    const icons = { success: 'fa-check-circle', danger: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+    const t = document.createElement('div');
+    t.className = 'toast align-items-center text-white border-0 show';
+    t.style.backgroundColor = cores[tipo] || cores.success;
+    t.innerHTML = `<div class="d-flex"><div class="toast-body"><i class="fas ${icons[tipo] || icons.success} me-2"></i> ${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.remove()"></button></div>`;
+    c.appendChild(t);
+    setTimeout(() => { if (t.parentElement) t.remove(); }, 3000);
+}
+function salvarDados() {
+    try {
+        localStorage.setItem('nb_produtos', JSON.stringify(produtos));
+        localStorage.setItem('nb_clientes', JSON.stringify(clientes));
+        localStorage.setItem('nb_pedidos', JSON.stringify(pedidos));
+    } catch(e) {}
+}
+function carregarDados() {
+    try {
+        const p = localStorage.getItem('nb_produtos');
+        const c = localStorage.getItem('nb_clientes');
+        const ped = localStorage.getItem('nb_pedidos');
+        if (p) produtos = JSON.parse(p);
+        if (c) clientes = JSON.parse(c);
+        if (ped) pedidos = JSON.parse(ped);
+    } catch(e) {}
+}
+
+// ============================================================
+// PREÇO E MARGEM
+// ============================================================
+function obterMultiplicador(custo) {
+    if (custo <= 5) return 2.0;
+    if (custo <= 10) return 1.8;
+    if (custo <= 15) return 1.5;
+    return 1.3;
+}
+function calcularPrecoVenda() {
+    const custo = parsePreco(document.getElementById('prodCusto').value);
+    const vendaInput = document.getElementById('prodVenda');
+    const margemInfo = document.getElementById('margemInfo');
+    const multInput = document.getElementById('margemMultiplicador');
+    const suggLabel = document.getElementById('margemSugeridaLabel');
+    if (custo <= 0) { vendaInput.value = ''; margemInfo.textContent = 'Margem: -'; multInput.value = '1.8'; suggLabel.textContent = 'Sugerido: 1.8x'; return; }
+    const mult = obterMultiplicador(custo);
+    const venda = Math.round((custo * mult) * 100) / 100;
+    vendaInput.value = venda.toFixed(2).replace('.', ',');
+    margemInfo.textContent = `Margem: ${mult.toFixed(1)}x`;
+    multInput.value = mult.toFixed(1);
+    suggLabel.textContent = `Sugerido: ${mult.toFixed(1)}x`;
+}
+function aplicarMargemManual() {
+    const custo = parsePreco(document.getElementById('prodCusto').value);
+    const mult = parseFloat(document.getElementById('margemMultiplicador').value) || 1.0;
+    const vendaInput = document.getElementById('prodVenda');
+    const margemInfo = document.getElementById('margemInfo');
+    if (custo <= 0) { showToast('⚠️ Digite o preço de custo!', 'warning'); return; }
+    if (mult < 1.0) { showToast('⚠️ Multiplicador ≥ 1.0', 'warning'); return; }
+    const venda = Math.round((custo * mult) * 100) / 100;
+    vendaInput.value = venda.toFixed(2).replace('.', ',');
+    margemInfo.textContent = `Margem: ${mult.toFixed(1)}x (personalizado)`;
+    showToast(`✅ Margem ${mult.toFixed(1)}x aplicada`);
+}
+function atualizarMargemPorVenda() {
+    const custo = parsePreco(document.getElementById('prodCusto').value);
+    const venda = parsePreco(document.getElementById('prodVenda').value);
+    const margemInfo = document.getElementById('margemInfo');
+    const multInput = document.getElementById('margemMultiplicador');
+    if (custo > 0 && venda > 0) {
+        const mult = venda / custo;
+        multInput.value = mult.toFixed(1);
+        margemInfo.textContent = `Margem: ${mult.toFixed(1)}x (personalizado)`;
+    }
+}
+
+// ============================================================
+// FUNÇÃO PARA ATUALIZAR FORNECEDOR NO SELECT
+// ============================================================
+function atualizarFornecedor(select) {
+    const item = select.closest('.produto-item');
+    const fornecedorSpan = item.querySelector('.fornecedor-nome');
+    const opt = select.options[select.selectedIndex];
+    if (opt && opt.dataset.fornecedor) {
+        fornecedorSpan.textContent = opt.dataset.fornecedor;
+    } else {
+        fornecedorSpan.textContent = '-';
+    }
+}
+
+// ============================================================
+// PRODUTOS
+// ============================================================
+function ordenarProdutos(field) {
+    if (sortProdutos.field === field) sortProdutos.asc = !sortProdutos.asc;
+    else { sortProdutos.field = field; sortProdutos.asc = true; }
+    currentPageProdutos = 1;
+    renderizarProdutos();
+}
+function renderizarProdutos() {
+    const search = document.getElementById('searchProdutos').value.toLowerCase();
+    let filtered = produtos.filter(p => p.nome.toLowerCase().includes(search) || p.categoria.toLowerCase().includes(search) || (p.fornecedor && p.fornecedor.toLowerCase().includes(search)));
+    filtered.sort((a, b) => {
+        let va = a[sortProdutos.field] || '', vb = b[sortProdutos.field] || '';
+        if (typeof va === 'string') va = va.toLowerCase();
+        if (typeof vb === 'string') vb = vb.toLowerCase();
+        if (va < vb) return sortProdutos.asc ? -1 : 1;
+        if (va > vb) return sortProdutos.asc ? 1 : -1;
+        return 0;
+    });
+    const total = filtered.length, totalPages = Math.ceil(total / pageSize);
+    if (currentPageProdutos > totalPages) currentPageProdutos = 1;
+    const start = (currentPageProdutos - 1) * pageSize, end = start + pageSize;
+    const pageItems = filtered.slice(start, end);
+    const tbody = document.getElementById('produtosBody');
+    tbody.innerHTML = '';
+    if (pageItems.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">Nenhum produto</td></tr>'; } else {
+        pageItems.forEach(p => {
+            const margem = p.precoCusto > 0 ? (p.precoVenda / p.precoCusto).toFixed(1) : '0';
+            tbody.innerHTML += `<tr>
+                <td><span class="code-badge">#${p.codigo}</span></td>
+                <td>${p.nome}</td>
+                <td>${p.categoria}</td>
+                <td>${formatarPreco(p.precoCusto)}</td>
+                <td>${formatarPreco(p.precoVenda)}</td>
+                <td><span class="badge bg-info">${margem}x</span></td>
+                <td>${p.unidade}</td>
+                <td>${p.fornecedor || '-'}</td>
+                <td><span class="edit-btn" onclick="editarProduto(${p.codigo})"><i class="fas fa-pencil-alt"></i></span> <span class="remove-btn" onclick="removerProduto(${p.codigo})"><i class="fas fa-trash"></i></span></td>
+            </tr>`;
+        });
+    }
+    const pag = document.getElementById('paginationProdutos');
+    pag.innerHTML = `<span>${start+1}-${Math.min(end, total)} de ${total}</span><nav><ul class="pagination">
+        <li class="page-item ${currentPageProdutos <= 1 ? 'disabled' : ''}"><a class="page-link" onclick="mudarPagina('produtos', ${currentPageProdutos-1})">«</a></li>
+        ${Array.from({length: Math.min(totalPages, 5)}, (_, i) => { const p = i + Math.max(1, Math.min(currentPageProdutos - 2, totalPages - 4)); if (p > 0 && p <= totalPages) return `<li class="page-item ${p === currentPageProdutos ? 'active' : ''}"><a class="page-link" onclick="mudarPagina('produtos', ${p})">${p}</a></li>`; return ''; }).join('')}
+        <li class="page-item ${currentPageProdutos >= totalPages ? 'disabled' : ''}"><a class="page-link" onclick="mudarPagina('produtos', ${currentPageProdutos+1})">»</a></li>
+    </ul></nav>`;
+}
+function mudarPagina(tipo, p) {
+    if (tipo === 'produtos') { currentPageProdutos = p; renderizarProdutos(); }
+    else if (tipo === 'clientes') { currentPageClientes = p; renderizarClientes(); }
+    else if (tipo === 'pedidos') { currentPagePedidos = p; renderizarPedidos(); }
+}
+function editarProduto(codigo) {
+    const p = produtos.find(x => x.codigo === codigo);
+    if (!p) return;
+    document.getElementById('modalProdutoTitle').textContent = 'Editar Produto';
+    document.getElementById('produtoEditId').value = codigo;
+    document.getElementById('prodNome').value = p.nome;
+    document.getElementById('prodCategoria').value = p.categoria;
+    document.getElementById('prodCusto').value = p.precoCusto.toFixed(2).replace('.', ',');
+    document.getElementById('prodVenda').value = p.precoVenda.toFixed(2).replace('.', ',');
+    document.getElementById('prodUnidade').value = p.unidade;
+    document.getElementById('prodFornecedor').value = p.fornecedor || '';
+    const margem = p.precoCusto > 0 ? (p.precoVenda / p.precoCusto) : 1.8;
+    document.getElementById('margemMultiplicador').value = margem.toFixed(1);
+    document.getElementById('margemInfo').textContent = `Margem: ${margem.toFixed(1)}x`;
+    document.getElementById('margemSugeridaLabel').textContent = `Sugerido: ${margem.toFixed(1)}x`;
+    new bootstrap.Modal(document.getElementById('modalProduto')).show();
+}
+function abrirModalProduto() {
+    document.getElementById('modalProdutoTitle').textContent = 'Novo Produto';
+    document.getElementById('produtoEditId').value = '';
+    document.getElementById('formProduto').reset();
+    document.getElementById('prodCategoria').value = '';
+    document.getElementById('margemInfo').textContent = 'Margem: -';
+    document.getElementById('margemMultiplicador').value = '1.8';
+    document.getElementById('margemSugeridaLabel').textContent = 'Sugerido: 1.8x';
+    new bootstrap.Modal(document.getElementById('modalProduto')).show();
+}
+function salvarProduto() {
+    const editId = document.getElementById('produtoEditId').value;
+    const nome = document.getElementById('prodNome').value.trim();
+    const categoria = document.getElementById('prodCategoria').value;
+    const custo = parsePreco(document.getElementById('prodCusto').value);
+    const venda = parsePreco(document.getElementById('prodVenda').value);
+    const unidade = document.getElementById('prodUnidade').value.trim();
+    const fornecedor = document.getElementById('prodFornecedor').value.trim();
+    if (!nome || !categoria || isNaN(custo) || isNaN(venda) || !unidade) { showToast('⚠️ Preencha todos os campos!', 'warning'); return; }
+    if (custo <= 0 || venda <= 0) { showToast('⚠️ Preços devem ser > 0!', 'warning'); return; }
+    if (editId) {
+        const idx = produtos.findIndex(p => p.codigo === parseInt(editId));
+        if (idx !== -1) { produtos[idx] = { ...produtos[idx], nome, categoria, precoCusto: custo, precoVenda: venda, unidade, fornecedor: fornecedor || '' }; showToast(`✅ "${nome}" atualizado!`); }
+    } else {
+        produtos.push({ codigo: nextProdutoCodigo++, nome, categoria, precoCusto: custo, precoVenda: venda, unidade, fornecedor: fornecedor || '' });
+        showToast(`✅ "${nome}" adicionado!`);
+    }
+    salvarDados();
+    bootstrap.Modal.getInstance(document.getElementById('modalProduto')).hide();
+    renderizarProdutos();
+    atualizarDashboard();
+    atualizarLucros();
+}
+function removerProduto(codigo) {
+    const emUso = pedidos.some(p => p.produtos.some(item => item.nome === produtos.find(pr => pr.codigo === codigo)?.nome));
+    if (emUso) { showToast('⚠️ Produto vinculado a pedidos!', 'danger'); return; }
+    if (!confirm('Remover este produto?')) return;
+    const nome = produtos.find(p => p.codigo === codigo)?.nome;
+    produtos = produtos.filter(p => p.codigo !== codigo);
+    salvarDados();
+    showToast(`🗑️ "${nome}" removido`, 'danger');
+    renderizarProdutos();
+    atualizarDashboard();
+    atualizarLucros();
+}
+
+// ============================================================
+// CLIENTES
+// ============================================================
+function ordenarClientes(field) {
+    if (sortClientes.field === field) sortClientes.asc = !sortClientes.asc;
+    else { sortClientes.field = field; sortClientes.asc = true; }
+    currentPageClientes = 1;
+    renderizarClientes();
+}
+function renderizarClientes() {
+    const search = document.getElementById('searchClientes').value.toLowerCase();
+    let filtered = clientes.filter(c => c.nome.toLowerCase().includes(search) || (c.telefone && c.telefone.includes(search)));
+    filtered.sort((a, b) => {
+        let va = a[sortClientes.field] || '', vb = b[sortClientes.field] || '';
+        if (typeof va === 'string') va = va.toLowerCase();
+        if (typeof vb === 'string') vb = vb.toLowerCase();
+        if (va < vb) return sortClientes.asc ? -1 : 1;
+        if (va > vb) return sortClientes.asc ? 1 : -1;
+        return 0;
+    });
+    const total = filtered.length, totalPages = Math.ceil(total / pageSize);
+    if (currentPageClientes > totalPages) currentPageClientes = 1;
+    const start = (currentPageClientes - 1) * pageSize, end = start + pageSize;
+    const pageItems = filtered.slice(start, end);
+    const tbody = document.getElementById('clientesBody');
+    tbody.innerHTML = '';
+    if (pageItems.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Nenhum cliente</td></tr>'; } else {
+        pageItems.forEach(c => {
+            const idx = clientes.indexOf(c);
+            tbody.innerHTML += `<tr>
+                <td><span class="code-badge">#${c.codigo}</span></td>
+                <td><span class="editable-cell" data-field="nome" data-idx="${idx}">${c.nome}</span></td>
+                <td><span class="editable-cell" data-field="telefone" data-idx="${idx}">${c.telefone || '-'}</span></td>
+                <td><span class="editable-cell" data-field="endereco" data-idx="${idx}">${c.endereco || '-'}</span></td>
+                <td><span class="editable-cell" data-field="observacao" data-idx="${idx}">${c.observacao || '-'}</span></td>
+                <td><span class="remove-btn" onclick="removerCliente(${c.codigo})"><i class="fas fa-trash"></i></span></td>
+            </tr>`;
+        });
+    }
+    document.querySelectorAll('#clientesBody .editable-cell').forEach(cell => {
+        const idx = parseInt(cell.dataset.idx), field = cell.dataset.field;
+        if (!isNaN(idx) && clientes[idx]) {
+            cell.addEventListener('click', function(e) {
+                if (this.classList.contains('editing')) return;
+                e.stopPropagation();
+                const current = clientes[idx][field] || '-';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = current;
+                input.style.cssText = 'border:none;background:transparent;width:100%;padding:2px 4px;outline:none;border-bottom:2px solid #2e7d32;';
+                this.innerHTML = '';
+                this.appendChild(input);
+                this.classList.add('editing');
+                input.focus();
+                input.select();
+                const save = () => {
+                    let val = input.value.trim();
+                    if (val !== current) { clientes[idx][field] = val; salvarDados(); showToast('✅ Atualizado!'); }
+                    this.classList.remove('editing');
+                    this.textContent = clientes[idx][field] || '-';
+                    renderizarClientes();
+                };
+                input.addEventListener('blur', save);
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { this.classList.remove('editing'); this.textContent = current; } });
+            });
+        }
+    });
+    const pag = document.getElementById('paginationClientes');
+    pag.innerHTML = `<span>${start+1}-${Math.min(end, total)} de ${total}</span><nav><ul class="pagination">
+        <li class="page-item ${currentPageClientes <= 1 ? 'disabled' : ''}"><a class="page-link" onclick="mudarPagina('clientes', ${currentPageClientes-1})">«</a></li>
+        ${Array.from({length: Math.min(totalPages, 5)}, (_, i) => { const p = i + Math.max(1, Math.min(currentPageClientes - 2, totalPages - 4)); if (p > 0 && p <= totalPages) return `<li class="page-item ${p === currentPageClientes ? 'active' : ''}"><a class="page-link" onclick="mudarPagina('clientes', ${p})">${p}</a></li>`; return ''; }).join('')}
+        <li class="page-item ${currentPageClientes >= totalPages ? 'disabled' : ''}"><a class="page-link" onclick="mudarPagina('clientes', ${currentPageClientes+1})">»</a></li>
+    </ul></nav>`;
+}
+function removerCliente(codigo) {
+    const emUso = pedidos.some(p => p.cliente === clientes.find(c => c.codigo === codigo)?.nome);
+    if (emUso) { showToast('⚠️ Cliente com pedidos vinculados!', 'danger'); return; }
+    if (!confirm('Remover este cliente?')) return;
+    const nome = clientes.find(c => c.codigo === codigo)?.nome;
+    clientes = clientes.filter(c => c.codigo !== codigo);
+    salvarDados();
+    showToast(`🗑️ "${nome}" removido`, 'danger');
+    renderizarClientes();
+    atualizarDashboard();
+    atualizarSelectClientes();
+}
+function abrirModalCliente() {
+    document.getElementById('formCliente').reset();
+    new bootstrap.Modal(document.getElementById('modalCliente')).show();
+}
+function salvarCliente() {
+    const nome = document.getElementById('cliNome').value.trim();
+    if (!nome) { showToast('⚠️ Nome é obrigatório!', 'warning'); return; }
+    clientes.push({ codigo: nextClienteCodigo++, nome, telefone: document.getElementById('cliTelefone').value.trim(), endereco: document.getElementById('cliEndereco').value.trim(), observacao: document.getElementById('cliObservacao').value.trim() });
+    salvarDados();
+    bootstrap.Modal.getInstance(document.getElementById('modalCliente')).hide();
+    showToast(`✅ "${nome}" adicionado!`);
+    renderizarClientes();
+    atualizarDashboard();
+    atualizarSelectClientes();
+}
+
+// ============================================================
+// PEDIDOS
+// ============================================================
+function ordenarPedidos(field) {
+    if (sortPedidos.field === field) sortPedidos.asc = !sortPedidos.asc;
+    else { sortPedidos.field = field; sortPedidos.asc = true; }
+    currentPagePedidos = 1;
+    renderizarPedidos();
+}
+function renderizarPedidos() {
+    const search = document.getElementById('searchPedidos').value.toLowerCase();
+    let filtered = pedidos.filter(p => p.cliente.toLowerCase().includes(search) || p.produtos.some(item => item.nome.toLowerCase().includes(search)));
+    filtered = filtered.map(p => {
+        const total = p.produtos.reduce((acc, item) => acc + (item.quantidade * item.precoUnit), 0);
+        return { ...p, total };
+    });
+    filtered.sort((a, b) => {
+        let va = a[sortPedidos.field] || '', vb = b[sortPedidos.field] || '';
+        if (typeof va === 'string') va = va.toLowerCase();
+        if (typeof vb === 'string') vb = vb.toLowerCase();
+        if (va < vb) return sortPedidos.asc ? -1 : 1;
+        if (va > vb) return sortPedidos.asc ? 1 : -1;
+        return 0;
+    });
+    const total = filtered.length, totalPages = Math.ceil(total / pageSize);
+    if (currentPagePedidos > totalPages) currentPagePedidos = 1;
+    const start = (currentPagePedidos - 1) * pageSize, end = start + pageSize;
+    const pageItems = filtered.slice(start, end);
+    const tbody = document.getElementById('pedidosBody');
+    tbody.innerHTML = '';
+    if (pageItems.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Nenhum pedido</td></tr>'; } else {
+        pageItems.forEach(p => {
+            const totalPedido = p.produtos.reduce((acc, item) => acc + (item.quantidade * item.precoUnit), 0);
+            const produtosNomes = p.produtos.map(item => item.nome).join(', ');
+            const statusClass = p.status === 'Entregue' ? 'entregue' : p.status === 'Pendente' ? 'pendente' : 'cancelado';
+            tbody.innerHTML += `<tr>
+                <td><span class="code-badge">#${p.id}</span></td>
+                <td>${formatarData(p.data)}</td>
+                <td>${p.cliente}</td>
+                <td><span class="badge-produtos">${p.produtos.length}</span> ${produtosNomes}</td>
+                <td>${formatarPreco(totalPedido)}</td>
+                <td><span class="status-badge ${statusClass}" onclick="mudarStatus(${p.id})">${p.status}</span></td>
+                <td>
+                    <span class="edit-pedido-btn" onclick="editarPedido(${p.id})" title="Editar"><i class="fas fa-pencil-alt"></i></span>
+                    <span class="remove-btn" onclick="removerPedido(${p.id})" title="Remover"><i class="fas fa-trash"></i></span>
+                </td>
+            </tr>`;
+        });
+    }
+    const pag = document.getElementById('paginationPedidos');
+    pag.innerHTML = `<span>${start+1}-${Math.min(end, total)} de ${total}</span><nav><ul class="pagination">
+        <li class="page-item ${currentPagePedidos <= 1 ? 'disabled' : ''}"><a class="page-link" onclick="mudarPagina('pedidos', ${currentPagePedidos-1})">«</a></li>
+        ${Array.from({length: Math.min(totalPages, 5)}, (_, i) => { const p = i + Math.max(1, Math.min(currentPagePedidos - 2, totalPages - 4)); if (p > 0 && p <= totalPages) return `<li class="page-item ${p === currentPagePedidos ? 'active' : ''}"><a class="page-link" onclick="mudarPagina('pedidos', ${p})">${p}</a></li>`; return ''; }).join('')}
+        <li class="page-item ${currentPagePedidos >= totalPages ? 'disabled' : ''}"><a class="page-link" onclick="mudarPagina('pedidos', ${currentPagePedidos+1})">»</a></li>
+    </ul></nav>`;
+}
+function mudarStatus(id) {
+    const p = pedidos.find(x => x.id === id);
+    if (!p) return;
+    const statuses = ['Pendente', 'Entregue', 'Cancelado'];
+    const idx = statuses.indexOf(p.status);
+    p.status = statuses[(idx + 1) % statuses.length];
+    salvarDados();
+    showToast(`Status: ${p.status}`, 'info');
+    renderizarPedidos();
+    atualizarDashboard();
+    atualizarLucros();
+}
+function removerPedido(id) {
+    if (!confirm('Remover este pedido?')) return;
+    pedidos = pedidos.filter(p => p.id !== id);
+    salvarDados();
+    showToast(`🗑️ Pedido #${id} removido`, 'danger');
+    renderizarPedidos();
+    atualizarDashboard();
+    atualizarLucros();
+}
+
+// ============================================================
+// EDIÇÃO DE PEDIDO
+// ============================================================
+function editarPedido(id) {
+    const pedido = pedidos.find(p => p.id === id);
+    if (!pedido) { showToast('⚠️ Pedido não encontrado!', 'danger'); return; }
+    
+    document.getElementById('modalPedidoTitle').innerHTML = '<i class="fas fa-edit"></i> Editar Pedido #' + id;
+    document.getElementById('pedidoEditId').value = id;
+    document.getElementById('pedData').value = pedido.data;
+    document.getElementById('pedStatus').value = pedido.status;
+    
+    const selectCliente = document.getElementById('pedCliente');
+    selectCliente.innerHTML = '<option value="">Selecione...</option>';
+    clientes.forEach(c => selectCliente.innerHTML += `<option value="${c.nome}" ${c.nome === pedido.cliente ? 'selected' : ''}>${c.nome}</option>`);
+    
+    const container = document.getElementById('produtosContainer');
+    container.innerHTML = '';
+    pedido.produtos.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'produto-item';
+        const isFirst = index === 0;
+        div.innerHTML = `
+            <select class="form-select form-select-sm produto-select">
+                <option value="">Selecione...</option>
+            </select>
+            <input type="number" class="form-control form-control-sm produto-qtd" placeholder="Qtd" min="1" value="${item.quantidade}" style="max-width:80px;">
+            <span class="produto-preco text-muted" style="font-size:0.8rem;">${formatarPreco(item.precoUnit)}</span>
+            <span class="fornecedor-info"><i class="fas fa-truck"></i> <span class="fornecedor-nome">-</span></span>
+            <button type="button" class="btn btn-outline-danger btn-sm btn-remove-produto" onclick="removerProdutoItem(this)" ${isFirst ? 'style="display:none;"' : ''}><i class="fas fa-times"></i></button>
+        `;
+        container.appendChild(div);
+    });
+    
+    // Popular selects com produtos em ordem alfabética
+    document.querySelectorAll('.produto-select').forEach((select, idx) => {
+        const sortedProdutos = [...produtos].sort((a, b) => a.nome.localeCompare(b.nome));
+        sortedProdutos.forEach(p => {
+            const selected = pedido.produtos[idx] && pedido.produtos[idx].nome === p.nome ? 'selected' : '';
+            select.innerHTML += `<option value="${p.nome}" data-preco="${p.precoVenda}" data-fornecedor="${p.fornecedor || '-'}" ${selected}>${p.nome}</option>`;
+        });
+        atualizarFornecedor(select);
+        select.addEventListener('change', function() {
+            atualizarPrecoItem(this);
+            atualizarFornecedor(this);
+            atualizarTotalPedido();
+        });
+        const qtdInput = select.closest('.produto-item').querySelector('.produto-qtd');
+        if (qtdInput) qtdInput.addEventListener('input', atualizarTotalPedido);
+    });
+    
+    atualizarTotalPedido();
+    new bootstrap.Modal(document.getElementById('modalPedido')).show();
+}
+
+// ============================================================
+// PEDIDO - NOVO
+// ============================================================
+function abrirModalPedido() {
+    if (clientes.length === 0) { showToast('⚠️ Cadastre um cliente!', 'warning'); return; }
+    if (produtos.length === 0) { showToast('⚠️ Cadastre um produto!', 'warning'); return; }
+    
+    document.getElementById('modalPedidoTitle').innerHTML = '<i class="fas fa-shopping-cart"></i> Novo Pedido';
+    document.getElementById('pedidoEditId').value = '';
+    document.getElementById('formPedido').reset();
+    document.getElementById('pedData').value = new Date().toISOString().split('T')[0];
+    
+    const selectCliente = document.getElementById('pedCliente');
+    selectCliente.innerHTML = '<option value="">Selecione...</option>';
+    clientes.forEach(c => selectCliente.innerHTML += `<option value="${c.nome}">${c.nome}</option>`);
+    
+    const container = document.getElementById('produtosContainer');
+    container.innerHTML = `<div class="produto-item">
+        <select class="form-select form-select-sm produto-select"><option value="">Selecione...</option></select>
+        <input type="number" class="form-control form-control-sm produto-qtd" placeholder="Qtd" min="1" value="1" style="max-width:80px;">
+        <span class="produto-preco text-muted" style="font-size:0.8rem;">R$ 0,00</span>
+        <span class="fornecedor-info"><i class="fas fa-truck"></i> <span class="fornecedor-nome">-</span></span>
+        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-produto" style="display:none;"><i class="fas fa-times"></i></button>
+    </div>`;
+    popularProdutosSelect();
+    document.querySelector('.produto-select').addEventListener('change', function() {
+        atualizarPrecoItem(this);
+        atualizarFornecedor(this);
+        atualizarTotalPedido();
+    });
+    document.querySelector('.produto-qtd').addEventListener('input', atualizarTotalPedido);
+    atualizarTotalPedido();
+    new bootstrap.Modal(document.getElementById('modalPedido')).show();
+}
+
+function popularProdutosSelect() {
+    // Ordenar produtos alfabeticamente
+    const sortedProdutos = [...produtos].sort((a, b) => a.nome.localeCompare(b.nome));
+    document.querySelectorAll('.produto-select').forEach(select => {
+        const atual = select.value;
+        select.innerHTML = '<option value="">Selecione...</option>';
+        sortedProdutos.forEach(p => {
+            select.innerHTML += `<option value="${p.nome}" data-preco="${p.precoVenda}" data-fornecedor="${p.fornecedor || '-'}">${p.nome}</option>`;
+        });
+        if (atual) select.value = atual;
+        atualizarFornecedor(select);
+    });
+}
+
+function adicionarProdutoItem() {
+    const container = document.getElementById('produtosContainer');
+    const div = document.createElement('div');
+    div.className = 'produto-item';
+    div.innerHTML = `
+        <select class="form-select form-select-sm produto-select"><option value="">Selecione...</option></select>
+        <input type="number" class="form-control form-control-sm produto-qtd" placeholder="Qtd" min="1" value="1" style="max-width:80px;">
+        <span class="produto-preco text-muted" style="font-size:0.8rem;">R$ 0,00</span>
+        <span class="fornecedor-info"><i class="fas fa-truck"></i> <span class="fornecedor-nome">-</span></span>
+        <button type="button" class="btn btn-outline-danger btn-sm btn-remove-produto" onclick="removerProdutoItem(this)"><i class="fas fa-times"></i></button>
+    `;
+    container.appendChild(div);
+    popularProdutosSelect();
+    div.querySelector('.produto-select').addEventListener('change', function() {
+        atualizarPrecoItem(this);
+        atualizarFornecedor(this);
+        atualizarTotalPedido();
+    });
+    div.querySelector('.produto-qtd').addEventListener('input', atualizarTotalPedido);
+    document.querySelectorAll('.btn-remove-produto').forEach(b => b.style.display = 'block');
+    atualizarTotalPedido();
+}
+
+function removerProdutoItem(btn) {
+    const container = document.getElementById('produtosContainer');
+    if (container.children.length <= 1) { showToast('⚠️ Mínimo 1 produto!', 'warning'); return; }
+    btn.closest('.produto-item').remove();
+    if (container.children.length <= 1) { document.querySelectorAll('.btn-remove-produto').forEach(b => b.style.display = 'none'); }
+    atualizarTotalPedido();
+}
+
+function atualizarPrecoItem(select) {
+    const item = select.closest('.produto-item');
+    const precoSpan = item.querySelector('.produto-preco');
+    const opt = select.options[select.selectedIndex];
+    precoSpan.textContent = opt && opt.dataset.preco ? formatarPreco(parseFloat(opt.dataset.preco)) : 'R$ 0,00';
+}
+
+function atualizarTotalPedido() {
+    let total = 0;
+    document.querySelectorAll('.produto-item').forEach(item => {
+        const select = item.querySelector('.produto-select');
+        const qtd = parseInt(item.querySelector('.produto-qtd').value) || 0;
+        const opt = select.options[select.selectedIndex];
+        if (opt && opt.dataset.preco && qtd > 0) total += parseFloat(opt.dataset.preco) * qtd;
+    });
+    document.getElementById('totalPedido').textContent = 'Total: ' + formatarPreco(total);
+}
+
+function salvarPedido() {
+    const editId = document.getElementById('pedidoEditId').value;
+    const cliente = document.getElementById('pedCliente').value;
+    const data = document.getElementById('pedData').value || new Date().toISOString().split('T')[0];
+    const status = document.getElementById('pedStatus').value;
+    
+    if (!cliente) { showToast('⚠️ Selecione um cliente!', 'warning'); return; }
+    
+    const itens = []; let erro = false;
+    document.querySelectorAll('.produto-item').forEach(item => {
+        const select = item.querySelector('.produto-select');
+        const qtd = parseInt(item.querySelector('.produto-qtd').value);
+        const nome = select.value;
+        const opt = select.options[select.selectedIndex];
+        if (!nome || isNaN(qtd) || qtd <= 0) { erro = true; return; }
+        itens.push({ nome, quantidade: qtd, precoUnit: parseFloat(opt.dataset.preco) });
+    });
+    if (erro || itens.length === 0) { showToast('⚠️ Preencha os produtos!', 'warning'); return; }
+    
+    if (editId) {
+        const idx = pedidos.findIndex(p => p.id === parseInt(editId));
+        if (idx !== -1) {
+            pedidos[idx] = { ...pedidos[idx], cliente, data, produtos: itens, status };
+            showToast(`✅ Pedido #${editId} atualizado!`);
+        }
+    } else {
+        pedidos.push({ id: nextPedidoId++, data, cliente, produtos: itens, status });
+        showToast(`✅ Pedido #${nextPedidoId-1} criado!`);
+    }
+    salvarDados();
+    bootstrap.Modal.getInstance(document.getElementById('modalPedido')).hide();
+    renderizarPedidos();
+    atualizarDashboard();
+    atualizarLucros();
+    atualizarSelectClientes();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function atualizarDashboard() {
+    const hoje = new Date(), mesAtual = hoje.getMonth(), anoAtual = hoje.getFullYear();
+    const pedidosMes = pedidos.filter(p => { const d = new Date(p.data); return d.getMonth() === mesAtual && d.getFullYear() === anoAtual; });
+    let vendasMes = 0, lucroMes = 0;
+    pedidosMes.forEach(p => { p.produtos.forEach(item => { vendasMes += item.quantidade * item.precoUnit; const prod = produtos.find(pr => pr.nome === item.nome); if (prod) lucroMes += item.quantidade * (prod.precoVenda - prod.precoCusto); }); });
+    const contagem = {};
+    pedidos.forEach(p => { p.produtos.forEach(item => { contagem[item.nome] = (contagem[item.nome] || 0) + item.quantidade; }); });
+    let topProd = '-', maxQtd = 0;
+    for (const [nome, qtd] of Object.entries(contagem)) { if (qtd > maxQtd) { maxQtd = qtd; topProd = nome; } }
+    document.getElementById('dashVendasMes').textContent = formatarPreco(vendasMes);
+    document.getElementById('dashLucroMes').textContent = formatarPreco(lucroMes);
+    document.getElementById('dashClientes').textContent = clientes.length;
+    document.getElementById('dashTopProduto').textContent = topProd || '-';
+}
+
+// ============================================================
+// GRÁFICOS
+// ============================================================
+let chartVendas, chartLucro;
+function atualizarGraficos() {
+    const meses = {};
+    pedidos.forEach(p => {
+        const d = new Date(p.data);
+        const key = d.toLocaleString('pt-BR', { month: 'short' }) + '/' + d.getFullYear();
+        if (!meses[key]) meses[key] = 0;
+        p.produtos.forEach(item => meses[key] += item.quantidade * item.precoUnit);
+    });
+    const labels = Object.keys(meses), data = labels.map(k => meses[k]);
+    const ctx1 = document.getElementById('chartVendasMes').getContext('2d');
+    if (chartVendas) chartVendas.destroy();
+    chartVendas = new Chart(ctx1, { type: 'bar', data: { labels: labels.length ? labels : ['Sem dados'], datasets: [{ label: 'Vendas', data: data.length ? data : [0], backgroundColor: '#2e7d32', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+    const lucroMeses = {};
+    pedidos.forEach(p => {
+        const d = new Date(p.data);
+        const key = d.toLocaleString('pt-BR', { month: 'short' }) + '/' + d.getFullYear();
+        if (!lucroMeses[key]) lucroMeses[key] = 0;
+        p.produtos.forEach(item => { const prod = produtos.find(pr => pr.nome === item.nome); if (prod) lucroMeses[key] += item.quantidade * (prod.precoVenda - prod.precoCusto); });
+    });
+    const lucroData = Object.keys(lucroMeses).map(k => lucroMeses[k]);
+    const ctx2 = document.getElementById('chartLucroMes').getContext('2d');
+    if (chartLucro) chartLucro.destroy();
+    chartLucro = new Chart(ctx2, { type: 'line', data: { labels: labels.length ? labels : ['Sem dados'], datasets: [{ label: 'Lucro', data: lucroData.length ? lucroData : [0], borderColor: '#f9a825', backgroundColor: 'rgba(249,168,37,0.1)', fill: true, tension: 0.3 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+}
+
+// ============================================================
+// LUCROS
+// ============================================================
+function aplicarFiltro(tipo) {
+    filtroLucro = tipo;
+    const personalizado = document.getElementById('filtroPersonalizado');
+    if (tipo === 'personalizado') { personalizado.style.display = 'flex'; return; }
+    personalizado.style.display = 'none';
+    const hoje = new Date();
+    let inicio = new Date(hoje);
+    if (tipo === 'mes') inicio = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    else if (tipo === 'ano') inicio = new Date(hoje.getFullYear(), 0, 1);
+    filtroInicio = inicio.toISOString().split('T')[0];
+    filtroFim = hoje.toISOString().split('T')[0];
+    document.getElementById('filtroInicio').value = filtroInicio;
+    document.getElementById('filtroFim').value = filtroFim;
+    atualizarLucros();
+}
+function aplicarFiltroPersonalizado() {
+    filtroInicio = document.getElementById('filtroInicio').value;
+    filtroFim = document.getElementById('filtroFim').value;
+    if (!filtroInicio || !filtroFim) { showToast('⚠️ Selecione as datas!', 'warning'); return; }
+    atualizarLucros();
+}
+function atualizarLucros() {
+    const pedidosFiltrados = pedidos.filter(p => { if (!filtroInicio || !filtroFim) return true; return p.data >= filtroInicio && p.data <= filtroFim; });
+    let receita = 0, custo = 0;
+    const lucroProd = {}, lucroCli = {}, lucroForn = {}, qtdProd = {};
+    pedidosFiltrados.forEach(p => {
+        p.produtos.forEach(item => {
+            const prod = produtos.find(pr => pr.nome === item.nome);
+            const rec = item.quantidade * item.precoUnit, cust = prod ? item.quantidade * prod.precoCusto : 0;
+            receita += rec; custo += cust;
+            lucroProd[item.nome] = (lucroProd[item.nome] || 0) + (rec - cust);
+            qtdProd[item.nome] = (qtdProd[item.nome] || 0) + item.quantidade;
+            lucroCli[p.cliente] = (lucroCli[p.cliente] || 0) + (rec - cust);
+            if (prod && prod.fornecedor) lucroForn[prod.fornecedor] = (lucroForn[prod.fornecedor] || 0) + (rec - cust);
+        });
+    });
+    const lucroBruto = receita - custo, margem = receita > 0 ? (lucroBruto / receita * 100) : 0;
+    document.getElementById('lucroReceita').textContent = formatarPreco(receita);
+    document.getElementById('lucroCusto').textContent = formatarPreco(custo);
+    document.getElementById('lucroBruto').textContent = formatarPreco(lucroBruto);
+    document.getElementById('lucroMargem').textContent = margem.toFixed(1) + '%';
+    const tbodyProd = document.getElementById('lucroProdutoBody');
+    tbodyProd.innerHTML = '';
+    Object.entries(lucroProd).sort((a, b) => b[1] - a[1]).forEach(([nome, lucro]) => {
+        const qtd = qtdProd[nome] || 0;
+        tbodyProd.innerHTML += `<tr><td>${nome}</td><td>${qtd}</td><td class="text-success">${formatarPreco(lucro)}</td></tr>`;
+    });
+    const tbodyCli = document.getElementById('lucroClienteBody');
+    tbodyCli.innerHTML = '';
+    Object.entries(lucroCli).sort((a, b) => b[1] - a[1]).forEach(([cliente, lucro]) => {
+        const qtd = pedidosFiltrados.filter(p => p.cliente === cliente).length;
+        tbodyCli.innerHTML += `<tr><td>${cliente}</td><td>${qtd}</td><td class="text-success">${formatarPreco(lucro)}</td></tr>`;
+    });
+    const tbodyRank = document.getElementById('rankingLucroBody');
+    tbodyRank.innerHTML = '';
+    let pos = 1;
+    Object.entries(lucroProd).sort((a, b) => b[1] - a[1]).slice(0, 10).forEach(([nome, lucro]) => {
+        tbodyRank.innerHTML += `<tr><td><span class="badge ${pos <= 3 ? 'bg-warning' : 'bg-secondary'}">${pos}</span></td><td>${nome}</td><td class="text-success">${formatarPreco(lucro)}</td></tr>`;
+        pos++;
+    });
+    const tbodyForn = document.getElementById('lucroFornecedorBody');
+    tbodyForn.innerHTML = '';
+    Object.entries(lucroForn).sort((a, b) => b[1] - a[1]).forEach(([fornecedor, lucro]) => {
+        tbodyForn.innerHTML += `<tr><td>${fornecedor || 'Sem fornecedor'}</td><td class="text-success">${formatarPreco(lucro)}</td></tr>`;
+    });
+}
+
+// ============================================================
+// RELATÓRIOS
+// ============================================================
+function atualizarSelectClientes() {
+    const select = document.getElementById('clienteRelatorio');
+    const atual = select.value;
+    select.innerHTML = '<option value="">Selecione...</option>';
+    clientes.forEach(c => select.innerHTML += `<option value="${c.nome}">${c.nome}</option>`);
+    if (atual) select.value = atual;
+}
+function carregarRelatorioCliente() {
+    const cliente = document.getElementById('clienteRelatorio').value;
+    const container = document.getElementById('relatorioClienteContent');
+    if (!cliente) { container.innerHTML = '<p class="text-muted">Selecione um cliente.</p>'; return; }
+    const pedidosCliente = pedidos.filter(p => p.cliente === cliente);
+    if (pedidosCliente.length === 0) { container.innerHTML = '<p class="text-warning">Nenhum pedido.</p>'; return; }
+    const produtosMap = {};
+    pedidosCliente.forEach(p => { p.produtos.forEach(item => { if (!produtosMap[item.nome]) produtosMap[item.nome] = 0; produtosMap[item.nome] += item.quantidade; }); });
+    let html = '<div class="list-group">';
+    Object.entries(produtosMap).forEach(([nome, qtd]) => {
+        const prod = produtos.find(p => p.nome === nome);
+        const unidade = prod ? prod.unidade : 'un';
+        html += `<div class="list-group-item d-flex justify-content-between"><span>${nome}</span><span class="badge bg-success">${qtd} ${unidade}</span></div>`;
+    });
+    html += `</div><small class="text-muted">Total: ${pedidosCliente.length} pedido(s)</small>`;
+    container.innerHTML = html;
+}
+function visualizarRelatorioCliente() {
+    const cliente = document.getElementById('clienteRelatorio').value;
+    if (!cliente) { showToast('⚠️ Selecione um cliente!', 'warning'); return; }
+    const pedidosCliente = pedidos.filter(p => p.cliente === cliente);
+    if (pedidosCliente.length === 0) { showToast('⚠️ Cliente sem pedidos!', 'warning'); return; }
+    const produtosMap = {};
+    pedidosCliente.forEach(p => { p.produtos.forEach(item => { if (!produtosMap[item.nome]) produtosMap[item.nome] = 0; produtosMap[item.nome] += item.quantidade; }); });
+    let html = `<div class="preview-header"><h2><i class="fas fa-leaf text-success"></i> NB Orgânicos</h2><h5>Relatório do Cliente</h5><p><strong>Cliente:</strong> ${cliente}</p><p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')}</p><p><strong>Total de pedidos:</strong> ${pedidosCliente.length}</p></div><table class="table table-bordered"><thead><tr><th>Produto</th><th>Quantidade</th><th>Unidade</th></tr></thead><tbody>`;
+    Object.entries(produtosMap).forEach(([nome, qtd]) => {
+        const prod = produtos.find(p => p.nome === nome);
+        const unidade = prod ? prod.unidade : 'un';
+        html += `<tr><td><strong>${nome}</strong></td><td>${qtd}</td><td>${unidade}</td></tr>`;
+    });
+    html += `</tbody></table><div class="motivational"><i class="fas fa-quote-left"></i> Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta. 🌱</div>`;
+    document.getElementById('previewContent').innerHTML = html;
+    document.getElementById('previewModal').style.display = 'block';
+}
+function gerarPDFRelatorioCliente() {
+    const cliente = document.getElementById('clienteRelatorio').value;
+    if (!cliente) { showToast('⚠️ Selecione um cliente!', 'warning'); return; }
+    const pedidosCliente = pedidos.filter(p => p.cliente === cliente);
+    if (pedidosCliente.length === 0) { showToast('⚠️ Cliente sem pedidos!', 'warning'); return; }
+    const produtosMap = {};
+    pedidosCliente.forEach(p => { p.produtos.forEach(item => { if (!produtosMap[item.nome]) produtosMap[item.nome] = 0; produtosMap[item.nome] += item.quantidade; }); });
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'pt', 'a4');
+    const w = doc.internal.pageSize.getWidth();
+    let y = 40;
+    doc.setFontSize(20); doc.setTextColor('#2e7d32'); doc.text('🌱 NB Orgânicos', w/2, y, { align: 'center' });
+    y += 20; doc.setFontSize(14); doc.setTextColor('#333'); doc.text('Relatório do Cliente', w/2, y, { align: 'center' });
+    y += 20; doc.setFontSize(11); doc.text('Cliente: ' + cliente, 40, y);
+    y += 15; doc.text('Data: ' + new Date().toLocaleDateString('pt-BR'), 40, y);
+    y += 15; doc.text('Total de pedidos: ' + pedidosCliente.length, 40, y);
+    y += 20; doc.line(40, y, w-40, y); y += 15;
+    doc.setFontSize(11); doc.setTextColor('#2e7d32'); doc.text('Produto', 40, y); doc.text('Quantidade', 300, y); doc.text('Unidade', 450, y);
+    y += 12; doc.line(40, y, w-40, y); y += 10; doc.setTextColor('#333'); doc.setFontSize(10);
+    Object.entries(produtosMap).forEach(([nome, qtd]) => {
+        const prod = produtos.find(p => p.nome === nome);
+        const unidade = prod ? prod.unidade : 'un';
+        if (y > 700) { doc.addPage(); y = 40; }
+        doc.text(nome, 40, y); doc.text(qtd.toString(), 300, y); doc.text(unidade, 450, y);
+        y += 18;
+    });
+    y += 15; doc.setFontSize(11); doc.setTextColor('#2e7d32'); doc.setFont('italic');
+    doc.text('🌱 Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta.', 40, y);
+    y += 15; doc.text('Agradecemos imensamente pela sua preferência!', 40, y);
+    doc.save('Relatorio_Cliente_' + cliente + '.pdf');
+    showToast('📄 PDF gerado!');
+}
+function visualizarRelatorioGeral() {
+    let html = `<div class="preview-header"><h2><i class="fas fa-leaf text-success"></i> NB Orgânicos</h2><h5>📊 Relatório Geral de Vendas</h5><p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')}</p><p><strong>Total de pedidos:</strong> ${pedidos.length}</p></div><table class="table table-bordered"><thead><tr><th>Produto</th><th>Total</th><th>Clientes</th></tr></thead><tbody>`;
+    produtos.forEach(p => {
+        let total = 0; const clientesMap = {};
+        pedidos.forEach(ped => { ped.produtos.forEach(item => { if (item.nome === p.nome) { total += item.quantidade; clientesMap[ped.cliente] = (clientesMap[ped.cliente] || 0) + item.quantidade; } }); });
+        const detalhes = Object.entries(clientesMap).map(([c, q]) => `${c}: ${q}`).join(' | ');
+        html += `<tr><td><strong>${p.nome}</strong> (${p.unidade})</td><td>${total}</td><td>${detalhes || '-'}</td></tr>`;
+    });
+    html += `</tbody></table><div class="motivational"><i class="fas fa-quote-left"></i> Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta. 🌱</div>`;
+    document.getElementById('previewContent').innerHTML = html;
+    document.getElementById('previewModal').style.display = 'block';
+}
+function gerarPDFRelatorioGeral() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'pt', 'a4');
+    const w = doc.internal.pageSize.getWidth();
+    let y = 40;
+    doc.setFontSize(20); doc.setTextColor('#2e7d32'); doc.text('📊 NB Orgânicos', w/2, y, { align: 'center' });
+    y += 20; doc.setFontSize(14); doc.setTextColor('#333'); doc.text('Relatório Geral de Vendas', w/2, y, { align: 'center' });
+    y += 20; doc.setFontSize(11); doc.text('Data: ' + new Date().toLocaleDateString('pt-BR'), 40, y);
+    y += 15; doc.text('Total de pedidos: ' + pedidos.length, 40, y);
+    y += 20; doc.line(40, y, w-40, y); y += 15;
+    doc.setFontSize(10); doc.setTextColor('#2e7d32');
+    doc.text('Produto', 40, y); doc.text('Total', 280, y); doc.text('Clientes', 350, y);
+    y += 12; doc.line(40, y, w-40, y); y += 10; doc.setTextColor('#333'); doc.setFontSize(9);
+    produtos.forEach(p => {
+        let total = 0; const clientesMap = {};
+        pedidos.forEach(ped => { ped.produtos.forEach(item => { if (item.nome === p.nome) { total += item.quantidade; clientesMap[ped.cliente] = (clientesMap[ped.cliente] || 0) + item.quantidade; } }); });
+        if (y > 700) { doc.addPage(); y = 40; }
+        const detalhes = Object.entries(clientesMap).map(([c, q]) => `${c}: ${q}`).join(' | ');
+        doc.text(p.nome + ' (' + p.unidade + ')', 40, y);
+        doc.text(total.toString(), 280, y);
+        const linhas = doc.splitTextToSize(detalhes || '-', 180);
+        doc.text(linhas, 350, y);
+        y += 13 * Math.max(1, linhas.length);
+    });
+    y += 15; doc.setFontSize(11); doc.setTextColor('#2e7d32'); doc.setFont('italic');
+    doc.text('🌱 Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta.', 40, y);
+    y += 15; doc.text('Agradecemos imensamente pela sua preferência!', 40, y);
+    doc.save('Relatorio_Geral_NB_Organicos.pdf');
+    showToast('📄 PDF gerado!');
+}
+
+// ============================================================
+// LISTA DE COMPRAS (COM CLIENTES E FRETE)
+// ============================================================
+function gerarListaCompras() {
+    const inicio = document.getElementById('compraInicio').value;
+    const fim = document.getElementById('compraFim').value;
+    if (!inicio || !fim) { showToast('⚠️ Selecione o período!', 'warning'); return; }
+    const container = document.getElementById('listaComprasContent');
+    const pedidosPeriodo = pedidos.filter(p => p.data >= inicio && p.data <= fim);
+    if (pedidosPeriodo.length === 0) { container.innerHTML = '<p class="text-warning">Nenhum pedido no período.</p>'; return; }
+    
+    // Agrupar produtos por nome com detalhamento de clientes
+    const produtosMap = {};
+    let totalClientes = new Set();
+    pedidosPeriodo.forEach(p => {
+        totalClientes.add(p.cliente);
+        p.produtos.forEach(item => {
+            if (!produtosMap[item.nome]) {
+                produtosMap[item.nome] = { total: 0, clientes: {} };
+            }
+            produtosMap[item.nome].total += item.quantidade;
+            if (!produtosMap[item.nome].clientes[p.cliente]) {
+                produtosMap[item.nome].clientes[p.cliente] = 0;
+            }
+            produtosMap[item.nome].clientes[p.cliente] += item.quantidade;
+        });
+    });
+    
+    // Calcular frete por cliente (R$ 15,00 por cliente)
+    const totalFrete = totalClientes.size * FRETE;
+    
+    let html = `<div class="table-responsive"><table class="table table-sm table-bordered">
+        <thead><tr><th>Produto</th><th>Total</th><th>Detalhamento por Cliente</th></tr></thead><tbody>`;
+    
+    Object.entries(produtosMap).sort((a, b) => a[0].localeCompare(b[0])).forEach(([nome, dados]) => {
+        const prod = produtos.find(p => p.nome === nome);
+        const unidade = prod ? prod.unidade : 'un';
+        const detalhes = Object.entries(dados.clientes)
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .map(([cliente, qtd]) => `<span class="badge-cliente-compra">${cliente}: ${qtd}</span>`)
+            .join(' ');
+        html += `<tr>
+            <td><strong>${nome}</strong> (${unidade})</td>
+            <td><strong>${dados.total}</strong></td>
+            <td>${detalhes || '-'}</td>
+        </tr>`;
+    });
+    
+    html += `</tbody></table></div>
+        <div class="row mt-2">
+            <div class="col-md-6">
+                <p><strong>Resumo:</strong></p>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-users"></i> <strong>${totalClientes.size}</strong> cliente(s)</li>
+                    <li><i class="fas fa-shopping-bag"></i> <strong>${pedidosPeriodo.length}</strong> pedido(s)</li>
+                    <li><i class="fas fa-truck"></i> <strong>${formatarPreco(totalFrete)}</strong> em frete + embalagem</li>
+                </ul>
+            </div>
+        </div>
+        <div class="motivational mt-2">
+            <i class="fas fa-quote-left"></i> Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta. 🌱
+        </div>`;
+    
+    container.innerHTML = html;
+}
+
+function visualizarListaCompras() {
+    const container = document.getElementById('listaComprasContent');
+    const html = container.innerHTML;
+    if (html.includes('Nenhum pedido') || html.includes('Selecione um período')) { showToast('⚠️ Gere a lista primeiro!', 'warning'); return; }
+    const preview = `<div class="preview-header">
+        <h2><i class="fas fa-leaf text-success"></i> NB Orgânicos</h2>
+        <h5>📋 Lista de Compras</h5>
+        <p><strong>Período:</strong> ${document.getElementById('compraInicio').value} até ${document.getElementById('compraFim').value}</p>
+        <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+    </div>${html}`;
+    document.getElementById('previewContent').innerHTML = preview;
+    document.getElementById('previewModal').style.display = 'block';
+}
+
+function gerarPDFListaCompras() {
+    const container = document.getElementById('listaComprasContent');
+    const html = container.innerHTML;
+    if (html.includes('Nenhum pedido') || html.includes('Selecione um período')) { showToast('⚠️ Gere a lista primeiro!', 'warning'); return; }
+    
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'pt', 'a4');
+    const w = doc.internal.pageSize.getWidth();
+    let y = 40;
+    
+    doc.setFontSize(20); doc.setTextColor('#2e7d32'); doc.text('📋 NB Orgânicos', w/2, y, { align: 'center' });
+    y += 20; doc.setFontSize(14); doc.setTextColor('#333'); doc.text('Lista de Compras', w/2, y, { align: 'center' });
+    y += 20; doc.setFontSize(11);
+    doc.text('Período: ' + document.getElementById('compraInicio').value + ' até ' + document.getElementById('compraFim').value, 40, y);
+    y += 15; doc.text('Data: ' + new Date().toLocaleDateString('pt-BR'), 40, y);
+    y += 20; doc.line(40, y, w-40, y); y += 15;
+    
+    doc.setFontSize(11); doc.setTextColor('#2e7d32');
+    doc.text('Produto', 40, y); doc.text('Total', 250, y); doc.text('Clientes', 320, y);
+    y += 12; doc.line(40, y, w-40, y); y += 10; doc.setTextColor('#333'); doc.setFontSize(9);
+    
+    // Extrair dados da tabela
+    const linhas = html.split('<tr>');
+    let totalGeral = 0;
+    const clientesSet = new Set();
+    
+    for (let i = 1; i < linhas.length; i++) {
+        const linha = linhas[i];
+        if (linha.includes('</td>')) {
+            const cols = linha.match(/<td>([^<]*)<\/td>/g);
+            if (cols && cols.length >= 3) {
+                const nome = cols[0].replace(/<[^>]*>/g, '').trim();
+                const total = cols[1].replace(/<[^>]*>/g, '').trim();
+                const detalhes = cols[2].replace(/<[^>]*>/g, '').trim();
+                if (nome && total) {
+                    if (y > 700) { doc.addPage(); y = 40; }
+                    doc.text(nome, 40, y);
+                    doc.text(total, 250, y);
+                    const detalhesLinhas = doc.splitTextToSize(detalhes || '-', 200);
+                    doc.text(detalhesLinhas, 320, y);
+                    y += 13 * Math.max(1, detalhesLinhas.length);
+                    totalGeral += parseInt(total) || 0;
+                    // Extrair clientes para contagem
+                    const clientesMatch = detalhes.match(/[A-Za-zÀ-ÿ]+(?=\s*:)/g);
+                    if (clientesMatch) clientesMatch.forEach(c => clientesSet.add(c));
+                }
+            }
+        }
+    }
+    
+    // Resumo
+    y += 15;
+    doc.setFontSize(10);
+    doc.setTextColor('#2e7d32');
+    doc.text('Resumo:', 40, y);
+    y += 12;
+    doc.setTextColor('#333');
+    doc.text('Total de clientes: ' + clientesSet.size, 40, y);
+    y += 10;
+    doc.text('Total de produtos: ' + totalGeral, 40, y);
+    y += 10;
+    doc.text('Frete + embalagem: ' + formatarPreco(clientesSet.size * FRETE), 40, y);
+    
+    y += 15;
+    doc.setFontSize(11); doc.setTextColor('#2e7d32'); doc.setFont('italic');
+    doc.text('🌱 Na NB Orgânicos, cada produto é uma escolha pela sua saúde e pelo planeta.', 40, y);
+    y += 15; doc.text('Agradecemos imensamente pela sua preferência!', 40, y);
+    
+    doc.save('Lista_Compras_NB_Organicos.pdf');
+    showToast('📄 PDF gerado!');
+}
+
+// ============================================================
+// RELATÓRIO GERAL (TABELA)
+// ============================================================
+function renderizarRelatorioGeral() {
+    const tbody = document.getElementById('relatorioGeralBody');
+    tbody.innerHTML = '';
+    if (produtos.length === 0) { tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">Nenhum produto</td></tr>'; return; }
+    produtos.forEach(p => {
+        let total = 0; const clientesMap = {};
+        pedidos.forEach(ped => { ped.produtos.forEach(item => { if (item.nome === p.nome) { total += item.quantidade; clientesMap[ped.cliente] = (clientesMap[ped.cliente] || 0) + item.quantidade; } }); });
+        const detalhes = Object.entries(clientesMap).map(([c, q]) => `${c}: ${q}`).join(' | ');
+        tbody.innerHTML += `<tr><td><strong>${p.nome}</strong> (${p.unidade})</td><td>${total}</td><td>${detalhes || '-'}</td></tr>`;
+    });
+}
+
+// ============================================================
+// PREVIEW
+// ============================================================
+function fecharPreview() {
+    document.getElementById('previewModal').style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+function exportarPDFPreview() {
+    const content = document.getElementById('previewContent');
+    if (!content) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'pt', 'a4');
+    const w = doc.internal.pageSize.getWidth();
+    doc.setFontSize(16); doc.setTextColor('#2e7d32');
+    doc.text('NB Orgânicos', w/2, 40, { align: 'center' });
+    doc.setFontSize(11); doc.setTextColor('#333');
+    const text = content.textContent || 'Relatório';
+    const lines = doc.splitTextToSize(text, w - 80);
+    doc.text(lines, 40, 70);
+    doc.save('relatorio.pdf');
+    showToast('📄 PDF gerado!');
+    fecharPreview();
+}
+
+// ============================================================
+// INICIALIZAÇÃO
+// ============================================================
+function init() {
+    carregarDados();
+    atualizarSelectClientes();
+    const hoje = new Date();
+    const primeiroDia = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    document.getElementById('compraInicio').value = primeiroDia.toISOString().split('T')[0];
+    document.getElementById('compraFim').value = hoje.toISOString().split('T')[0];
+    renderizarProdutos();
+    renderizarClientes();
+    renderizarPedidos();
+    renderizarRelatorioGeral();
+    atualizarDashboard();
+    atualizarGraficos();
+    aplicarFiltro('mes');
+    setTimeout(gerarListaCompras, 200);
+    setInterval(salvarDados, 30000);
+    showToast('🌱 NB Orgânicos pronto!');
+}
+document.addEventListener('DOMContentLoaded', init);
+window.addEventListener('beforeunload', salvarDados);
+</script>
+</body>
+</html>
